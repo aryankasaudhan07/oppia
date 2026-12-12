@@ -594,11 +594,6 @@ def start_certificate_assessment_attempt(
         certificate_assessment_domain.CertificateAssessmentAttempt,
         List[CertificateAssessmentQuestionDict],
     ]:
-        most_recent_attempt = (
-            _get_most_recent_attempt_for_learner_and_certificate(
-                learner_id, certificate_id
-            )
-        )
         if most_recent_attempt is not None:
             cooldown = datetime.timedelta(
                 minutes=(
@@ -693,6 +688,9 @@ def start_certificate_assessment_attempt(
         offering.version,
         offering.topic_ids,
         selected_questions,
+    )
+    most_recent_attempt = _get_most_recent_attempt_for_learner_and_certificate(
+        learner_id, certificate_id
     )
 
     # Here we use cast because transaction_services is dynamically imported
@@ -855,6 +853,9 @@ def submit_certificate_assessment_attempt(
             attempt_data[topic_id]['total_related_questions'] += 1
             if is_correct:
                 attempt_data[topic_id]['total_correct_questions'] += 1
+    next_attempt_index = _get_next_attempt_index_for_certificate(
+        attempt_model.learner_id, attempt_model.certificate_id
+    )
 
     def _submit_txn() -> (
         certificate_assessment_domain.CertificateAssessmentAttempt
@@ -867,10 +868,7 @@ def submit_certificate_assessment_attempt(
             raise utils.ValidationError(
                 'This assessment has already been submitted.'
             )
-        attempt_model.attempt_index = _get_next_attempt_index_for_certificate(
-            attempt_model.learner_id,
-            attempt_model.certificate_id,
-        )
+        attempt_model.attempt_index = next_attempt_index
         _create_responses_in_attempt_entity_group(attempt_model.key, responses)
         attempt_model.attempt_data = dict(attempt_data)
         attempt_model.total_score = (

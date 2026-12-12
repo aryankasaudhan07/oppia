@@ -1316,6 +1316,8 @@ class CertificateAssessmentServicesTest(test_utils.GenericTestBase):
         self,
     ) -> None:
         valid_model = mock.Mock()
+        valid_model.learner_id = 'learner_1'
+        valid_model.certificate_id = 'cert_1'
         valid_model.version_data = {
             'certificate_id': 'cert_1',
             'certificate_version': 1,
